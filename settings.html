@@ -1,0 +1,35 @@
+<div class="image_compress_settings">
+    <div class="inline-drawer">
+        <div class="inline-drawer-toggle inline-drawer-header">
+            <b data-i18n="Image Compression">Image Compression</b>
+            <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+        </div>
+        <div class="inline-drawer-content">
+            <div class="flex-container marginTopBot5">
+                <label class="checkbox_label" for="image_compress_enabled">
+                    <input id="image_compress_enabled" type="checkbox" />
+                    <span data-i18n="Enable for Custom API">Enable for Custom API</span>
+                </label>
+            </div>
+            <div id="image_compress_options">
+                <label for="image_compress_max_dimension" data-i18n="Max Dimension (px)">Max Dimension (px)</label>
+                <input id="image_compress_max_dimension" type="number" class="text_pole" min="256" max="8192" step="64" />
+                <label for="image_compress_size_threshold" data-i18n="Size Threshold (MB, 0 = always compress)">Size Threshold (MB, 0 = always compress)</label>
+                <input id="image_compress_size_threshold" type="number" class="text_pole" min="0" max="50" step="0.5" />
+                <label for="image_compress_format" data-i18n="Output Format">Output Format</label>
+                <select id="image_compress_format" class="text_pole">
+                    <option value="image/jpeg">JPEG</option>
+                    <option value="image/png">PNG</option>
+                    <option value="image/webp">WebP</option>
+                </select>
+                <div id="image_compress_quality_block">
+                    <label for="image_compress_quality" data-i18n="Quality">Quality</label>
+                    <div class="flex-container alignItemsCenter">
+                        <input id="image_compress_quality_range" type="range" min="0.1" max="1.0" step="0.05" />
+                        <input id="image_compress_quality" type="number" class="text_pole wide10pMinFit" min="0.1" max="1.0" step="0.05" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
