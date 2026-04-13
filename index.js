@@ -60,10 +60,38 @@ const SOURCE_LABELS = {
     [chat_completion_sources.CUSTOM]: 'Custom',
 };
 
+const ENCODER_LABELS = {
+    webcodecs: 'WebCodecs',
+    mediarecorder: 'MediaRecorder',
+};
+
 const originalCompressImage = Message.prototype.compressImage;
 const originalAddVideo = Message.prototype.addVideo;
 
 let cachedEncoderKind = undefined;
+
+const VIDEO_CACHE_MAX_ENTRIES = 5;
+const videoCompressCache = new Map();
+
+function videoCacheGet(key) {
+    if (!videoCompressCache.has(key)) return undefined;
+    const value = videoCompressCache.get(key);
+    videoCompressCache.delete(key);
+    videoCompressCache.set(key, value);
+    return value;
+}
+
+function videoCacheSet(key, value) {
+    videoCompressCache.set(key, value);
+    while (videoCompressCache.size > VIDEO_CACHE_MAX_ENTRIES) {
+        const firstKey = videoCompressCache.keys().next().value;
+        videoCompressCache.delete(firstKey);
+    }
+}
+
+function videoCacheClear() {
+    videoCompressCache.clear();
+}
 
 // ---------- shared helpers ----------
 
@@ -495,7 +523,17 @@ async function encodeWithMediaRecorder(videoEl, opts) {
     return blob;
 }
 
-async function compressVideo(dataUrl, settings, activeSource) {
+function compressVideo(dataUrl, settings, activeSource) {
+    const cacheKey = `${activeSource}|${dataUrl}`;
+    const cached = videoCacheGet(cacheKey);
+    if (cached !== undefined) return cached;
+
+    const promise = compressVideoInner(dataUrl, settings, activeSource);
+    videoCacheSet(cacheKey, promise);
+    return promise;
+}
+
+async function compressVideoInner(dataUrl, settings, activeSource) {
     const mimeType = extractMime(dataUrl);
     const sizeBytes = dataUrlByteSize(dataUrl);
     const thresholdBytes = settings.sizeThreshold * 1024 * 1024;
@@ -536,7 +574,8 @@ async function compressVideo(dataUrl, settings, activeSource) {
     const targetFps = settings.fps > 0 ? settings.fps : 30;
     const videoBitrate = computeVideoBitrate(targetSize.width, targetSize.height, targetFps, settings.qualityPreset);
 
-    const progressToast = toastr.info('Compressing video...', '', {
+    const encoderLabel = ENCODER_LABELS[encoderKind] ?? encoderKind;
+    const progressToast = toastr.info(`Compressing video... (${encoderLabel})`, '', {
         timeOut: 0,
         extendedTimeOut: 0,
         closeButton: false,
@@ -762,63 +801,74 @@ jQuery(async () => {
     $('#media_compress_video_enabled').on('change', function () {
         extension_settings[MODULE_NAME].video.enabled = !!$(this).prop('checked');
         toggleVideoOptionsVisibility();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_size_threshold').on('input', function () {
         extension_settings[MODULE_NAME].video.sizeThreshold = Number($(this).val());
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_max_dimension').on('change', function () {
         extension_settings[MODULE_NAME].video.maxDimension = Number($(this).val());
         refreshKbpsLabel();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_fps').on('change', function () {
         extension_settings[MODULE_NAME].video.fps = Number($(this).val());
         refreshKbpsLabel();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_quality_preset').on('change', function () {
         extension_settings[MODULE_NAME].video.qualityPreset = String($(this).val());
         refreshKbpsLabel();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_drop_audio').on('change', function () {
         extension_settings[MODULE_NAME].video.dropAudio = !!$(this).prop('checked');
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_auto_trim').on('change', function () {
         extension_settings[MODULE_NAME].video.autoTrim = !!$(this).prop('checked');
         refreshAutoTrimDim();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_manual_duration').on('input', function () {
         extension_settings[MODULE_NAME].video.manualDuration = Number($(this).val());
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_source_custom').on('change', function () {
         extension_settings[MODULE_NAME].video.sources.custom = !!$(this).prop('checked');
         refreshAutoTrimDim();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_source_gemini').on('change', function () {
         extension_settings[MODULE_NAME].video.sources.gemini = !!$(this).prop('checked');
         refreshAutoTrimDim();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 
     $('#media_compress_video_source_vertex').on('change', function () {
         extension_settings[MODULE_NAME].video.sources.vertex = !!$(this).prop('checked');
         refreshAutoTrimDim();
+        videoCacheClear();
         saveSettingsDebounced();
     });
 });
