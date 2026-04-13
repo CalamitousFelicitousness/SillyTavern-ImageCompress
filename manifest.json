@@ -1,10 +1,10 @@
 {
-    "display_name": "Image Compression",
+    "display_name": "Media Compression",
     "loading_order": 20,
     "requires": [],
     "optional": [],
     "js": "index.js",
     "author": "CalamitousFelicitousness",
-    "version": "1.0.0",
-    "homePage": "https://github.com/CalamitousFelicitousness/SillyTavern-ImageCompress"
+    "version": "2.0.0",
+    "homePage": "https://github.com/CalamitousFelicitousness/SillyTavern-MediaCompress"
 }
